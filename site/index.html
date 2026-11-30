@@ -700,7 +700,7 @@ body.tv #tv { position: fixed; inset: 0; z-index: 80; background: var(--bg); dis
         <p class="strip-filter png-skip" id="sfilter" hidden></p>
         <div id="strip"></div>
         <div class="legend" id="slegend"></div>
-        <p class="strip-note">Each dot is one measure, placed by how its vote splits: left of center, Restrict is winning; right of center, Allow is. Group by <b>What YES does</b> to see whether voters are choosing to restrict data centers or just voting no, or by <b>Ballot text</b> to compare ballots that name data centers with those that don't. Diamonds in the bottom lane are the measures decided earlier in 2026, shown for comparison and not in the Nov 3 counts.</p>
+        <p class="strip-note">Each dot is one measure, placed by how its vote splits: left of center, Restrict has the majority; right of center, Allow does. Group by <b>What YES does</b> to see whether voters are choosing to restrict data centers or just voting no, or by <b>Ballot text</b> to compare ballots that name data centers with those that don't. Diamonds in the bottom lane are the measures decided earlier in 2026, shown for comparison and not in the Nov 3 counts.</p>
       </div>
       <div class="card" id="scorecard"></div>
     </div>
@@ -723,7 +723,7 @@ body.tv #tv { position: fixed; inset: 0; z-index: 80; background: var(--bg); dis
         <label>YES means <select id="fDir"><option value="">Either</option><option value="restrict">Restrict data centers</option><option value="allow">Allow data centers</option></select></label>
         <label>Placed by <select id="fOrigin"><option value="">Anyone</option><option value="citizens">Citizens</option><option value="government">Governing body</option></select></label>
         <label>Ballot text <select id="fWording"><option value="">Any wording</option><option value="names">Data center</option><option value="rezoning">Rezoning</option><option value="broader">Broader</option></select></label>
-        <label>Status <select id="fStatus"><option value="">All</option><option value="close">Too close</option><option value="counting">Partly counted</option><option value="final">Complete (unofficial)</option><option value="none">No results posted</option><option value="changed">Changed since you last looked</option><option value="earlier">Decided earlier in 2026</option></select></label>
+        <label>Status <select id="fStatus"><option value="">All</option><option value="close">Too close</option><option value="counting">Partly counted</option><option value="final">Complete</option><option value="none">No results posted</option><option value="changed">Changed since you last looked</option><option value="earlier">Decided earlier in 2026</option></select></label>
         <div class="field">Showing <span class="count"><span id="fCount"></span><button type="button" id="fClear" hidden>Clear</button></span></div>
       </div>
       <div class="fg fg-search">
@@ -811,7 +811,7 @@ body.tv #tv { position: fixed; inset: 0; z-index: 80; background: var(--bg); dis
   <div class="tv-top"><img src="assets/redbud-logo-mark.png" alt=""><div class="tv-title">Data Centers on the Ballot · <em>2026 Results</em></div><span class="tv-sim" id="tvSim" hidden>Simulated</span><span class="tv-live" id="tvLive"></span><span class="tv-clock" id="tvClock"></span><button type="button" class="btn" id="tvExit">Exit TV mode</button></div>
   <div class="tv-hero hero"><h2 class="lead" id="tvHeadline"></h2><div class="stats" id="tvStats"></div></div>
   <div class="tv-grid">
-    <div class="tv-card"><h4>Every measure on one line · left of center, Restrict is winning</h4><div id="tvStrip"></div></div>
+    <div class="tv-card"><h4>Every measure on one line · left of center, Restrict has the majority</h4><div id="tvStrip"></div></div>
     <div class="tv-card"><h4>Recent updates</h4><ul class="feed" id="tvFeed"></ul></div>
     <div class="tv-card" id="tvBoard"></div>
     <div class="tv-card"><h4 id="tvStoriesTitle">Storylines</h4><ul class="stories" id="tvStories"></ul></div>
@@ -867,7 +867,7 @@ const WORDING_LABEL = { names: 'Yes, it names data centers', rezoning: 'No: rezo
 const WORDING_LANE = { names: 'Yes, names data centers', rezoning: 'No: rezoning', broader: 'No: broader rules' };
 const GROUP_ORDER = ['close', 'counting', 'final', 'none'];
 const GROUP_IDX = { close: 0, counting: 1, final: 2, none: 3 };
-const GROUP_LABEL = { close: 'Too close to call', counting: 'Partly counted', final: 'Complete (unofficial)', none: 'No results posted' };
+const GROUP_LABEL = { close: 'Too close to call', counting: 'Partly counted', final: 'Complete', none: 'No results posted' };
 const SEGS = [['rw', 'Restrict won'], ['rl', 'Restrict leading'], ['t', 'Too close'], ['al', 'Allow leading'], ['aw', 'Allow won'], ['n', 'No results posted']];
 const OH_CITIES = [['Cleveland', 41.4993, -81.6944, 'e'], ['Columbus', 39.9612, -82.9988, 'sw'], ['Cincinnati', 39.1031, -84.512, 'e'], ['Toledo', 41.6528, -83.5379, 'n'], ['Dayton', 39.7589, -84.1916, 'w']];
 const EVENT_LABEL = { lead: 'Lead change', final: 'Complete' };
@@ -1154,6 +1154,8 @@ function aggregates() {
     tc: rep.filter((v) => v.out.tier === 'close').length,
     // Complete counts (the same "won" the scorecard uses), partial counts, and measures with nothing posted
     finals: rep.filter((v) => v.out.tier === 'won').length,
+    // Counts the sheet marks final (status = final): the county's official canvass once certified, or its last count
+    marked: rep.filter((v) => v.status === 'final').length,
     partial: nov.filter((v) => v.group === 'counting').length, none: nov.length - rep.length,
     votes, pooledR: votes ? 100 * rVotes / votes : null, medianR: median(rep.map((v) => v.rPct)),
     binding: nov.filter((v) => !v.adv).length,
@@ -1309,6 +1311,13 @@ function countBarHTML() {
   return parts.filter(([, , xs]) => xs.length).map(([k, l, xs]) =>
     `<span class="cs-${k}" ${barW('cbar:' + k, 100 * xs.length / n)} data-tip="${esc(`${l} (${xs.length}): ${xs.map(place).join('; ')}`)}"></span>`).join('');
 }
+// How settled the whole count is: 'final' when every Nov 3 count is marked final, 'complete' when every count is
+// complete but some are not marked final yet, 'open' while any count is still open. The page says "unofficial" only while open.
+function countState() {
+  const n = A.nov.length;
+  return A.pre || A.finals < n ? 'open' : A.marked === n ? 'final' : 'complete';
+}
+const COUNT_WORDS = { final: 'Final results', complete: 'Complete counts', open: 'Unofficial results' };
 function headlineHTML() {
   const n = A.nov.length, rep = A.rep.length;
   if (waiting()) {
@@ -1323,7 +1332,7 @@ function headlineHTML() {
   const rA = A.rWon + A.rLead, aA = A.aWon + A.aLead, open = n - A.finals;
   const typical = ` In the typical measure, <span class="r">Restrict</span> has <strong>${pct0(A.medianR)}</strong> of the vote.`;
   const wonBy = (k) => k === 1 ? 'one' : String(k);
-  if (A.finals === n) return `Complete unofficial counts: <span class="r">Restrict</span> won <strong>${A.rWon} of ${n}</strong> data center measures and <span class="a">Allow</span> won <strong>${A.aWon}</strong>.${typical.replace(' has ', ' took ')}`;
+  if (A.finals === n) return `${COUNT_WORDS[countState()]}: <span class="r">Restrict</span> won <strong>${A.rWon} of ${n}</strong> data center measures and <span class="a">Allow</span> won <strong>${A.aWon}</strong>.${typical.replace(' has ', ' took ')}`;
   // Once some counts are complete, lead with what has been decided and say how much is still open.
   if (A.finals > 0) {
     const tally = A.rWon >= A.aWon
@@ -1346,7 +1355,10 @@ function renderHero() {
     const first = A.closes[0], last = A.closes[A.closes.length - 1];
     sub = first ? `Polls close first at ${closeLabel(first.hhmm)} (${andList(first.names)}) and last at ${closeLabel(last.hhmm)} (${andList(last.names)}). Each result is added when the county or town posts it; some Maine towns post the next morning, and California and Nevada count mail ballots for days.` : '';
   } else {
-    sub = `${A.finals} of ${n} counts are complete. Pooled across all ${fmt(A.votes)} votes counted, Restrict has ${pct1(A.pooledR)}. Every result here is unofficial until the county certifies it.`;
+    // Once counts are marked final, say where each one comes from instead of calling them all unofficial
+    const marked = A.marked ? `, ${A.marked === n ? 'all' : A.marked} marked final` : '';
+    const basis = A.marked ? "Each measure's source line says where its count comes from: the county's official canvass once certified, otherwise its last unofficial count." : 'Every result here is unofficial until the county certifies it.';
+    sub = `${A.finals} of ${n} counts are complete${marked}. Pooled across all ${fmt(A.votes)} votes counted, Restrict has ${pct1(A.pooledR)}. ${basis}`;
     // Maine towns count and post their own results, usually a day or more later; say so while any are open
     const me = A.nov.filter((v) => v.race.state === 'ME'), meOpen = me.filter((v) => ['close', 'counting', 'none'].includes(v.group)).length;
     if (meOpen) sub += ` ${meOpen === me.length ? `All ${me.length}` : `${meOpen} of the ${me.length}`} Maine towns count their own ballots and post results themselves, usually a day or more after the polls close.`;
@@ -1499,7 +1511,7 @@ function drawStrip(el, opts) {
   const H = y0 + m.b;
   let svg = d3.select(el).select('svg');
   if (svg.empty()) { svg = d3.select(el).append('svg'); svg.append('g').attr('class', 'static'); svg.append('g').attr('class', 'dots'); svg.append('g').attr('class', 'past'); }
-  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${A.rep.length} measures with results, placed by how the vote splits: Restrict winning to the left, Allow to the right`);
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${A.rep.length} measures with results, placed by how the vote splits: Restrict ${countState() === 'open' ? 'winning' : 'won'} to the left, Allow to the right`);
   const st = svg.select('g.static'); st.selectAll('*').remove();
   lanes.forEach((l, i) => {
     if (l.past) {
@@ -1518,8 +1530,8 @@ function drawStrip(el, opts) {
   st.append('rect').attr('x', x(51)).attr('y', m.t - 6).attr('width', x(49) - x(51)).attr('height', y0 - m.t + 6).attr('fill', 'var(--neutral-soft)');
   st.append('line').attr('x1', x(50)).attr('x2', x(50)).attr('y1', m.t - 8).attr('y2', y0 + 4).attr('stroke', 'var(--fg)').attr('stroke-opacity', 0.8).attr('stroke-width', 1.5);
   st.append('text').attr('class', 'st-tick st-mid').attr('x', x(50)).attr('y', m.t - 12).attr('text-anchor', 'middle').text('50%');
-  st.append('text').attr('class', 'st-cap r').attr('x', x(100)).attr('y', m.t - 14).text('◂ Restrict winning');
-  st.append('text').attr('class', 'st-cap a').attr('x', x(0)).attr('y', m.t - 14).attr('text-anchor', 'end').text('Allow winning ▸');
+  st.append('text').attr('class', 'st-cap r').attr('x', x(100)).attr('y', m.t - 14).text(countState() === 'open' ? '◂ Restrict winning' : '◂ Restrict won');
+  st.append('text').attr('class', 'st-cap a').attr('x', x(0)).attr('y', m.t - 14).attr('text-anchor', 'end').text(countState() === 'open' ? 'Allow winning ▸' : 'Allow won ▸');
   st.append('line').attr('x1', x(0)).attr('x2', x(100)).attr('y1', y0 + 4).attr('y2', y0 + 4).attr('stroke', 'var(--line-strong)');
   // Ticks read as the leading side's share: Restrict's on the left half, Allow's on the right.
   [0, 25, 50, 75, 100].forEach((t) => st.append('text').attr('class', 'st-tick').attr('x', x(t)).attr('y', y0 + 18).attr('text-anchor', t === 100 ? 'start' : t === 0 ? 'end' : 'middle').text(Math.max(t, 100 - t) + '%'));
@@ -1630,10 +1642,11 @@ function nightStories() {
   // Needs a few races on each side of the wording before reading anything into it.
   if (ys.length >= 3 && ns.length >= 3) {
     const a = ahead(ys), b = ahead(ns), ra = a > aheadA(ys), rb = b > aheadA(ns), la = aheadA(ys) > a, lb = aheadA(ns) > b;
-    const read = ra && rb ? ' Restrict is winning however the question is worded, which points to real opposition rather than a habit of voting no.'
-      : rb && la ? ' Restrict is doing better where it only takes a NO vote, which looks more like ordinary status-quo voting.'
-      : ra && lb ? ' Voters are mostly saying YES either way, so the wording may be doing some of the work.'
-      : la && lb ? ' Allow is ahead whichever way the question is worded.' : '';
+    const past = countState() !== 'open';
+    const read = ra && rb ? (past ? ' Restrict won however the question was worded, which points to real opposition rather than a habit of voting no.' : ' Restrict is winning however the question is worded, which points to real opposition rather than a habit of voting no.')
+      : rb && la ? (past ? ' Restrict did better where it only took a NO vote, which looks more like ordinary status-quo voting.' : ' Restrict is doing better where it only takes a NO vote, which looks more like ordinary status-quo voting.')
+      : ra && lb ? (past ? ' Voters mostly said YES either way, so the wording may have done some of the work.' : ' Voters are mostly saying YES either way, so the wording may be doing some of the work.')
+      : la && lb ? (past ? ' Allow won whichever way the question was worded.' : ' Allow is ahead whichever way the question is worded.') : '';
     out.push(`Where a YES vote restricts data centers, <span class="r">Restrict</span> leads in <b>${a} of ${ys.length}</b>. Where a YES vote allows them, NO (the Restrict side) leads in <b>${b} of ${ns.length}</b>.${read}`);
   }
   const open = rep.filter((v) => v.out.tier !== 'won' && v.status !== 'final');
@@ -1794,7 +1807,7 @@ function patternGroups(src) {
   ].map((g) => ({ ...g, rows: g.rows.filter((r) => r.items.length) }));
 }
 function renderPatterns() {
-  $('#patTitle').innerHTML = A.pre ? "What's on the <em>ballot</em>" : 'Which measures are <em>winning</em>';
+  $('#patTitle').innerHTML = A.pre ? "What's on the <em>ballot</em>" : countState() === 'open' ? 'Which measures are <em>winning</em>' : 'Which measures <em>won</em>';
   $('#patIntro').textContent = A.pre
     ? 'The 34 measures, cut the ways most likely to explain the result. Click a row to filter the race list; hover to find those measures on the line above.'.replace('34', A.nov.length)
     : 'Each side\'s record, cut by the features most likely to explain it. Click a row to filter the race list; hover to find those measures on the line above.';
@@ -1898,7 +1911,7 @@ function renderTimeline() {
   }
   const now = Date.now();
   $('#sched').innerHTML = A.closes.map((c) => { const cls = now >= c.date.getTime() ? 'past' : ''; const st = c.byState.map(([s, k]) => `<b>${esc(A.byState.find((x) => x.key === s)?.name || s)}</b> (${k})`).join(', ');
-    return `<div class="${cls}"><div class="t">${closeLabel(c.hhmm).replace(' ET', '')}</div></div><div class="${cls}"><div class="d">${st}</div></div>`; }).join('') + `<div><div class="t" style="border:0;color:var(--fg-faint)">Later</div></div><div><div class="d" style="border:0">Most Ohio, Kansas and Illinois counties post complete unofficial counts on election night. Maine towns count their own ballots and often post the next morning. California and Nevada keep counting mail ballots for days.</div></div>`;
+    return `<div class="${cls}"><div class="t">${closeLabel(c.hhmm).replace(' ET', '')}</div></div><div class="${cls}"><div class="d">${st}</div></div>`; }).join('') + `<div><div class="t" style="border:0;color:var(--fg-faint)">Later</div></div><div><div class="d" style="border:0">Most Ohio, Kansas and Illinois counties post complete unofficial counts on election night. Maine towns count their own ballots and often post the next morning. California and Nevada keep counting mail ballots for days. Counties then certify official counts, most within about three weeks.</div></div>`;
 }
 
 // ---------- dates ----------
@@ -2053,10 +2066,11 @@ function pngTarget(kind) {
 function pngHeading(kind) {
   const n = A.nov.length, rep = A.rep.length, simulated = sim || (results && results.simulated);
   const day = fmtDate(ELECTION), done = A.finals === n;
-  const kicker = `${simulated ? 'Simulated results' : A.pre ? 'On the ballot' : 'Unofficial results'} · ${day}`;
+  const state = countState(), words = COUNT_WORDS[state];
+  const kicker = `${simulated ? 'Simulated results' : A.pre ? 'On the ballot' : state === 'complete' ? 'Results' : words} · ${day}`;
   const open = [A.tc ? `${A.tc} too close to call` : '', A.partial ? `${A.partial} partly counted` : '', A.none ? `${A.none} with no results posted` : ''].filter(Boolean);
   const count = A.pre ? (waiting() ? `Polls have closed in ${andList(closedNames())}; no county has posted a count yet.` : `${n} measures in ${A.states.length} states: ${A.binding} binding, ${n - A.binding} advisory.`)
-    : done ? `Complete unofficial counts: Restrict won ${A.rWon}, Allow won ${A.aWon}.` : `Complete counts so far: Restrict won ${A.rWon}, Allow won ${A.aWon}. Still open: ${andList(open)}.`;
+    : done ? `${words}: Restrict won ${A.rWon}, Allow won ${A.aWon}.` : `Complete counts so far: Restrict won ${A.rWon}, Allow won ${A.aWon}. Still open: ${andList(open)}.`;
   const BY = { all: '', yes: ', by what a YES vote does', kind: ', by type of measure', state: ', by state', wording: ', by whether the ballot says “data center”' };
   const PAT = { dir: 'what a YES vote does', kind: 'type of measure', wording: 'whether the ballot says “data center”', origin: 'who put them on the ballot', state: 'state' };
   // The summary carries its own eyebrow and headline
@@ -2064,9 +2078,9 @@ function pngHeading(kind) {
   if (kind === 'race') {
     const v = views.find((x) => x.race.race_id === openId), r = v && v.race;
     if (!r) return { kicker };
-    return { kicker: `${r.status === 'decided' ? 'Result' : !v.has ? 'On the ballot' : simulated ? 'Simulated results' : 'Unofficial results'} · ${fmtDate(r.election_date)}` };
+    return { kicker: `${r.status === 'decided' ? 'Result' : !v.has ? 'On the ballot' : simulated ? 'Simulated results' : v.status === 'final' ? 'Final result' : 'Unofficial results'} · ${fmtDate(r.election_date)}` };
   }
-  if (kind === 'line') return { kicker, title: 'How each data center measure is voting' + (BY[groupBy] || ''), dek: `Each dot is one of the ${n} measures, placed by how its vote splits: Restrict winning to the left, Allow to the right.${A.decided.length ? ` Diamonds in the bottom lane are the ${A.decided.length} measures decided earlier in 2026.` : ''} ${count}` };
+  if (kind === 'line') return { kicker, title: (done ? 'How each data center measure voted' : 'How each data center measure is voting') + (BY[groupBy] || ''), dek: `Each dot is one of the ${n} measures, placed by how its vote splits: Restrict ${done ? 'won' : 'winning'} to the left, Allow to the right.${A.decided.length ? ` Diamonds in the bottom lane are the ${A.decided.length} measures decided earlier in 2026.` : ''} ${count}` };
   if (kind === 'score') return A.pre ? { kicker, title: 'Data center measures on the ballot, by type', dek: count }
     : { kicker, title: done ? 'Who won the data center ballot measures' : 'Who is winning the data center ballot measures', dek: `${rep === n ? `All ${n}` : `${rep} of the ${n}`} measures have results${A.precTot ? `, with ${fmt(A.precRep)} of ${fmt(A.precTot)} precincts in` : ''}. ${count}` };
   if (kind.startsWith('pat-')) { const f = PAT[kind.slice(4)] || ''; return A.pre ? { kicker, title: `Data center measures on the ballot, by ${f}`, dek: count }
@@ -2223,16 +2237,17 @@ function heroText() {
   const d = document.createElement('div'); d.innerHTML = headlineHTML();
   const head = d.textContent.trim(), gen = results && parseISO(results.generated_at);
   const named = /data center/.test(head) ? head : head.replace(/ measures\b/, ' data center ballot measures');
-  const when = sim || (results && results.simulated) ? 'Simulated, not real results' : A.pre ? '' : `Unofficial, as of ${gen ? fmtET(gen, true) : '—'}`;
+  const when = sim || (results && results.simulated) ? 'Simulated, not real results' : A.pre ? '' : `${countState() === 'open' ? 'Unofficial, as of' : 'as of'} ${gen ? fmtET(gen, true) : '—'}`;
   return `${named}${when ? ` (${when})` : ''} datacentersontheballot.com`;
 }
 function summaryText() {
   const n = A.nov.length;
   const gen = results && parseISO(results.generated_at);
-  const lines = ['Data Centers on the Ballot · 2026 Results · Redbud Consulting', sim ? 'SIMULATED, NOT REAL RESULTS' : `Unofficial results, updated ${gen ? fmtET(gen, true) : '—'}`, ''];
+  const lines = ['Data Centers on the Ballot · 2026 Results · Redbud Consulting', sim ? 'SIMULATED, NOT REAL RESULTS' : `${COUNT_WORDS[countState()]}, updated ${gen ? fmtET(gen, true) : '—'}`, ''];
   if (A.pre) lines.push(`${n} measures in ${A.states.length} states; no results yet. First polls close ${A.closes[0] ? closeLabel(A.closes[0].hhmm) : ''} on Nov 3.`);
   else {
-    lines.push(`${n} measures in ${A.states.length} states · complete counts: Restrict won ${A.rWon}, Allow won ${A.aWon} · still open: ${A.tc} too close, ${A.partial} partly counted, ${A.none} with no results posted`);
+    const stillOpen = A.tc + A.partial + A.none ? ` · still open: ${A.tc} too close, ${A.partial} partly counted, ${A.none} with no results posted` : '';
+    lines.push(`${n} measures in ${A.states.length} states · complete counts: Restrict won ${A.rWon}, Allow won ${A.aWon}${A.marked ? ` · ${A.marked} marked final` : ''}${stillOpen}`);
     lines.push(`Typical measure: Restrict ${pct0(A.medianR)} · pooled Restrict ${pct1(A.pooledR)} of ${fmt(A.votes)} votes`);
   }
   const prec = precedentHTML().replace(/<a[^>]*>.*?<\/a>/g, '').replace(/<[^>]+>/g, '').trim();
