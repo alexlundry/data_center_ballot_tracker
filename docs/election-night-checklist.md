@@ -1,51 +1,46 @@
-# After the election: what still needs you (updated Nov 10, 2026)
+# After the election: what still needs you (updated Nov 30, 2026)
 
-Updated 9:30 am ET Nov 10, a week after the election. Of the 47 measures, **29 are final, 16 are complete with every precinct in but await their county's official canvass, and 2 are still counting** (Boulder City NV and Alhambra CA). Nothing needs a call. What's left, in date order:
+Updated 1:45 pm ET Nov 30. All 47 Nov 3 measures have complete counts and **46 are marked final**. **34 now show the county's official or certified count**, the 8 Maine towns show the town's own count (Maine towns count every ballot on election night), and 5 still rest on an unofficial count because the official one isn't online or can't be read. The certified counts moved 31 races by a few votes each; no race changed sides, and Restrict still won 46 of 47. What's left:
 
-1. **Nov 13: mark Boulder City final** once its City Council canvasses the returns (section 1).
-2. **Through Nov 24: enter official counts as counties certify** (section 2). Ohio, Illinois, North Dakota and Wisconsin are still canvassing; Adams County OH was first, on Nov 9, and its canvass moved Sprigg from 330 to 297 to 332 to 301.
-3. **Nov 27: mark Alhambra final** when Los Angeles County certifies (section 1).
+1. **Get the last 5 official counts** (section 1). Each needs a call or a look in an ordinary browser.
+2. **Decide on the page's wording** (section 2): it still says "unofficial" in several places.
 
 ## How to enter a race in the sheet
 
 Use the `manual_results` tab of the [Google Sheet](https://docs.google.com/spreadsheets/d/1jma2RqwyFNB8dP23f0nM4LCRti54uBJBoqEIktR9fRs/edit), on the race's row:
 
 - Type `yes_votes` and `no_votes` exactly as the county or town labels them. Never flip them; the dashboard works out restrict and allow.
-- Fill `as_of`, `source_url` and `entered_by`, plus the precincts if given. A one-precinct town entered as 1 of 1 shows as complete.
-- `override` is already TRUE on every row, so your numbers replace the feed on the next pass (about two minutes). To hand a race back to the feed, clear its numbers and status.
-- Set `status = final` once the count is complete. A status takes effect only on a row with YES and NO numbers, so to mark an automatic race final, type its current numbers into its row too; it then stays pinned there and the feed no longer updates it.
-- To tell readers when a count is coming, type one sentence in `public_note` (column Z).
+- Fill `as_of`, `source_url` and `entered_by`, plus the precincts if given, and say in `note` which official document the count comes from.
+- `override` is already TRUE on every row, so your numbers replace the feed. Every Nov 3 row except Perry Village is now pinned in the sheet.
+- Set `status = final`. A status takes effect only on a row with YES and NO numbers.
+- To publish: GitHub's results job stopped running on Nov 13, so do one pass on the Mac: `git pull --rebase`, `Rscript R/fetch_results.R`, then commit and push `site/data/results.json`, `site/data/results.csv` and `data/history.csv` with the message `results <UTC time>`.
 
-## 1. Still counting
+## 1. The last 5 official counts
 
-| Race | Now | When it's done |
+| Race | On the page now | Why it isn't official yet |
 |---|---|---|
-| Boulder City NV | NO leads 5,216 to 2,161 (NO = restrict, 70.7%): Clark County's count posted 6:46 pm Nov 9, after the 5 pm signature-cure deadline | Mail ballots had to arrive by Nov 7. The City Council canvasses the returns and declares the result on Nov 13 (recount demands close Nov 18). Type the canvassed count into its row with `status = final` then |
-| Alhambra CA | 18,886 to 3,620 (Restrict 83.9%), after LA County's Nov 9 update | LA County updates daily through Nov 13, then on Nov 17, 19, 25 and 27, and is scheduled to certify on Nov 27 (its countywide estimate on Nov 8 was 53,000 ballots left). The feed keeps it current; mark it final at certification |
+| Oregon OH (Lucas) | 4,994 to 3,235, final (election night) | Lucas's results site (lucascountyohiovotes.gov) shows scripts and the desktop app's browser a Cloudflare challenge, and its ENR files are still the Nov 4 unofficial ones. Open it in your own browser, or call the board |
+| Perry Village OH (Lake) | 946 to 140, all precincts in, not final | Lake's results page lists no Nov 2026 official file (page last changed in June); `web1.pdf` is still the Nov 4 unofficial summary. Call the board, then type the official count with `status = final` |
+| Ottawa KS (Franklin) | 2,882 to 1,129, final (confirmed by phone Nov 5) | Franklin County KS has posted only the election-night results graphic (`_6`) |
+| Morgan County IL | 9,413 to 1,250, final (by phone Nov 4) | Nothing posted online; Illinois canvassed by Nov 24, so the clerk's office has the official count |
+| El Dorado KS (Butler) | 3,019 to 1,201, final | The county's results page was updated 11:57 am Nov 10, after the canvass, but carries no official label. A call would confirm it is the canvassed count |
 
-Both rows' `public_note` now tells readers these dates; update it if a date moves.
+## 2. Page wording
 
-GitHub's results job is scheduled hourly through Nov 13 but has run only every few hours. For a sheet edit you want on the page right away, do one pass on the Mac: `git pull --rebase`, `Rscript R/fetch_results.R`, then commit and push `site/data/results.json`, `site/data/results.csv` and `data/history.csv` with the message `results <UTC time>` (this is what the loop did each pass). `gh workflow run update-results.yml` also works, but GitHub can't read Clarity, so it marks the six Illinois township feeds as failed until the next Mac pass (the page hides that for complete counts). By Nov 10, boe.ohio.gov had put its county result files back behind its bot check, so even the Mac can't read Urbana, Defiance or Trenton; their Nov 3 counts stay on the page. The desktop app's browser still opens the county pages, but its PDF links download instead of opening.
+The page still frames the results as unofficial: the headline ("Complete unofficial counts"), the summary line ("Every result here is unofficial until the county certifies it"), the Status filter's "Complete (unofficial)", the Still out intro, the share image and copied text ("Unofficial results"), and the explainer about election-night counts. It also labels the overview chart "Restrict winning / Allow winning". These are in `site/index.html`. Note that another session (Data Center UPDATE) created an `ongoing-tracker` branch on Nov 15 and may be reworking that file.
 
-## 2. Official canvasses: where each certified count will come from
+## Done: 46 final
 
-| Races | Status on the page | Canvass |
-|---|---|---|
-| Urbana (Champaign), Defiance, Trenton (Butler), Upper Sandusky (Wyandot), Monroeville (Huron), Sunbury (Delaware), Ashville (Pickaway), Perry Village (Lake) | Complete, unofficial | Ohio boards canvass Nov 8 to 24 and add provisionals and late mail ballots then. On Nov 10, Champaign's, Defiance's and Wyandot's files were unchanged since election night. Adams replaced its `/adams/c/elecres/20261103results.pdf` with the certified report (headed "Official Canvass", with the board's signed certification form on page 1); watch the same address in the other counties |
-| Grove City, Oregon, Hubbard, Conneaut, Pataskala, Granville, Wilmington parcels 1–4, Piqua | Final on the unofficial count | Same Ohio canvass; retype each certified count. Clinton's and Licking's re-posted files (Nov 5 and Nov 4) still held the election-night counts on Nov 10, with zero provisionals |
-| Bloomington, Joliet Township, the Chouteau, Granite City, Nameoki and Venice townships | Complete, unofficial (Clarity feed) | Illinois counts mail ballots postmarked by Nov 3 through Nov 17 and canvasses by Nov 24. Clarity was unchanged on Nov 10. A Mac pass picks up a new count if the county posts it to the same page |
-| Morgan County IL | Final on the unofficial count (by phone) | Same Illinois canvass; retype the certified count |
-| Harwood ND | Complete, unofficial (state feed) | Cass County's canvassing board meets on the 13th day, about Nov 16, and counts absentee ballots that arrive before then; the state feed updates on its own |
-| Janesville WI | Complete, unofficial | Rock County's page still read "Unofficial Results" (10:56 pm Nov 3) on Nov 10 |
-| El Dorado, Emporia, Americus, Ottawa KS; Downe and Belvidere NJ; Edgewater FL | Final on the unofficial count | Retype when each county certifies (Warren County NJ's site blocks scripts; open it in a browser) |
+- **Official or certified counts (34):**
+  - **Ohio (19):** Adams (Sprigg 332 to 301, Monroe Township 149 to 102, certified Nov 9), Defiance (3,866 to 2,112, certified Nov 12), Clinton (Wilmington parcels 1–4: 754 to 2,932, 739 to 2,935, 731 to 2,957, 748 to 2,933; Nov 16), Wyandot (Upper Sandusky 1,909 to 575, certified Nov 16), Huron (Monroeville 56 to 404, Nov 17), Miami (Piqua 4,118 to 2,066, certified Nov 17), Trumbull (Hubbard 2,653 to 810, Nov 18), Champaign (Urbana 3,020 to 887, Nov 19), Ashtabula (Conneaut 2,330 to 1,235, Nov 19), Franklin (Grove City 11,146 to 9,254, Nov 19), Licking (Pataskala 5,527 to 1,982 and Granville 2,055 to 434, Nov 23), Delaware (Sunbury 2,895 to 789, Nov 23), Butler (Trenton 3,594 to 927, board certified Nov 24), Pickaway (Ashville 339 to 1,504, Nov 25).
+  - **Illinois (6):** Bloomington 22,119 to 6,376 (Nov 17); Madison County's Chouteau 365 to 1,824, Granite City 1,961 to 5,714, Nameoki 604 to 2,130 and Venice 313 to 986 (Nov 19); Joliet Township 3,883 to 14,599 (Will, Nov 24). All Clarity pages now read "Official Results".
+  - **Elsewhere (9):** Emporia 4,448 to 2,953 and Americus 278 to 127 (Lyon KS "Official Final", Nov 12); Janesville 16,779 to 9,932 (Rock WI official, Nov 13); Boulder City 2,165 to 5,227 (Clark NV official; the city canvassed Nov 13); Downe 63 to 430 (Cumberland NJ official, Nov 17); Belvidere 737 to 245 (Warren NJ official, Nov 17); Edgewater 7,884 to 2,328 (Volusia FL official, Nov 24); Harwood 105 to 326 (North Dakota official, Nov 27); Alhambra 19,162 to 3,675 (LA County's final update Nov 27; LA certified).
+- **Maine town counts (8):** North Berwick, Peru, Wells, Wiscasset, Brownfield, Eliot, Freedom and Sabattus.
+- **Final on the county's last unofficial count (4):** Oregon, Ottawa, Morgan County and El Dorado (section 1).
 
-## Done: 29 final
+**One count went down at the canvass.** Franklin County's official Grove City count is 171 YES and 157 NO lower than election night (11,317 to 9,411); both the printed report (3:55 pm Nov 19) and the board's precinct export agree, and the share stays 54.6%. Every other change added votes.
 
-- **Final on certified counts (2):** Sprigg Township (For 332, Against 301, so For won by 31; election night had 330 to 297) and Monroe Township (149 to 102; election night had 148 to 100), from Adams County's Official Canvass, certified by its board on Nov 9. The scan has no text; Claude read it page by page in the desktop app's browser.
-- **Final, every ballot counted (8, Maine):** North Berwick (the clerk's certified return), Peru, Wells, Wiscasset, Brownfield, Eliot, Freedom and Sabattus. Maine towns count every ballot on election night (absentee ballots had to reach the clerk by 8 pm Nov 3), so seven were marked final on Nov 10. Wiscasset still links the Boothbay Register story: the town had posted no results by Nov 10, and its clerk's office confirmed the same 1,363 to 712 by phone on Nov 5. Freedom came by phone from the town clerk, Cindy Abbott (331 to 115, 24 blank); her written return or sample ballot would still confirm its ballot wording.
-- **Final on the election-night count (19):** Grove City, Oregon, Hubbard, Conneaut, Pataskala, Granville, Wilmington parcels 1–4 and Piqua in Ohio; El Dorado, Emporia, Americus and Ottawa in Kansas; Downe Township and Belvidere in New Jersey; Edgewater FL; and Morgan County IL. Ottawa and Downe were confirmed final by phone with their county clerks on Nov 5 (Downe's Clarity page still shows 0% of districts reporting, so its row stays pinned). Section 2 says where each certified count will come from.
-
-Hand-entered numbers stay pinned until you clear them.
+Each row's `note` cites its official document. Defiance, Miami and Wyandot posted scans with no text; Claude read them page by page.
 
 ## Feeds behind the hand entries
 
