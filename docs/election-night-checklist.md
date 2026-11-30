@@ -2,8 +2,7 @@
 
 Updated 1:45 pm ET Nov 30. All 47 Nov 3 measures have complete counts and **46 are marked final**. **34 now show the county's official or certified count**, the 8 Maine towns show the town's own count (Maine towns count every ballot on election night), and 5 still rest on an unofficial count because the official one isn't online or can't be read. The certified counts moved 31 races by a few votes each; no race changed sides, and Restrict still won 46 of 47. What's left:
 
-1. **Get the last 5 official counts** (section 1). Each needs a call or a look in an ordinary browser.
-2. **Decide on the page's wording** (section 2): it still says "unofficial" in several places.
+1. **Get the last 5 official counts** (section 1). Each needs a call or a look in an ordinary browser. Once Perry Village is marked final, the headline changes from "Complete counts" to "Final results" on its own (section 2).
 
 ## How to enter a race in the sheet
 
@@ -27,7 +26,12 @@ Use the `manual_results` tab of the [Google Sheet](https://docs.google.com/sprea
 
 ## 2. Page wording
 
-The page still frames the results as unofficial: the headline ("Complete unofficial counts"), the summary line ("Every result here is unofficial until the county certifies it"), the Status filter's "Complete (unofficial)", the Still out intro, the share image and copied text ("Unofficial results"), and the explainer about election-night counts. It also labels the overview chart "Restrict winning / Allow winning". These are in `site/index.html`. Note that another session (Data Center UPDATE) created an `ongoing-tracker` branch on Nov 15 and may be reworking that file.
+Done Nov 30 (commit ed004a2). The page's wording now follows the data instead of calling every count unofficial:
+
+- **Headline, share images and copied text:** "Unofficial results" while any count is open, "Complete counts" once every count is complete (now), "Final results" once every count is marked final. A race's own share image says "Final result" when that race is marked final.
+- **Summary line:** says how many counts are marked final and that each source line names the county's official canvass where it has certified one.
+- **Past tense once counting ends:** the overview chart's captions ("Restrict won / Allow won"), the Patterns title ("Which measures won") and its wording sentence. The Status filter's group is now "Complete".
+- **Unchanged:** the Still out intro (it only shows open counts, which are unofficial), and simulation mode and election-night states, which keep their old wording.
 
 ## Done: 46 final
 
